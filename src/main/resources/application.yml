@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: catwatcher
+  threads:
+    # Every viewer connected to /live/{camera}/stream holds a thread in a
+    # sleep + write loop until it disconnects - exactly the blocking profile
+    # virtual threads solve. This only affects Tomcat request handling; camera
+    # threads come from their own pool (CameraOrchestrator) and stay platform
+    # threads, which is right for CPU/native-bound work.
+    virtual:
+      enabled: true
+
+server:
+  port: 8080
+  # Only accepts connections from this computer: /live shows the cameras live
+  # and has no login. To open it on your home network (phone, another
+  # computer), start with --server.address=0.0.0.0 and be aware that anyone on
+  # that network will see the cameras.
+  address: 127.0.0.1
+
+catwatcher:
+  # Point to file:./config/cameras.yaml to use real cameras instead of the
+  # built-in example (classpath:cameras.yaml).
+  cameras-config: classpath:cameras.yaml
+
+logging:
+  level:
+    com.catwatcher: INFO
+    org.bytedeco: WARN

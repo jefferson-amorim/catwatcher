@@ -1,0 +1,125 @@
+# Example camera configuration. Copy it to config/cameras.yaml (which stays out
+# of git because it holds the camera passwords) and fill in the real IP and
+# password. ./run.sh uses config/cameras.yaml automatically when it exists.
+#
+# Intelbras Mibo cameras: set each one up once in the Mibo app before using it.
+# Disable DHCP (fixed IP) and do NOT change the default password (the access
+# key on the label), otherwise RTSP/ONVIF stop accepting it and only come back
+# after a factory reset. See the README.
+#
+# Coordinates (points, sandArea) are pixels of the frame already
+# downscaled to 960 wide (960x540 on a 16:9 camera). The values below are
+# examples: measure them on your own framing (the /live page shows the frame at
+# that size).
+
+# --- Living room: cat on the table (alert) and on the couch (notice) --------
+- id: cam-01
+  name: "Living room"
+  connection:
+    vendor: intelbras_mibo
+    ip: "192.168.X.X"
+    port: 554
+    username: admin
+    password: "LABEL-ACCESS-KEY"
+    extra:
+      channel: 1
+      # 0 = 16:9 main stream. 1 (substream) arrives 4:3 and distorted.
+      subtype: 0
+      sdkPort: 37777
+  # Inference 3 times per second; the video keeps the full frame rate. Absent =
+  # detect on every frame (much more CPU).
+  detectionFps: 3
+  # Night mode (IR, no color): enhances contrast (CLAHE) only on the image sent
+  # to the detector. The video does not change.
+  nightContrastBoost: true
+  # Alert (red on the video + event in the log) when the pet stays on the
+  # surface for afterSeconds. Possible surfaces: COUCH, BED, CHAIR,
+  # DINING_TABLE, TV, REFRIGERATOR, SINK, OVEN, MICROWAVE, TOILET, BOWL,
+  # POTTED_PLANT and COUCH_BACKREST (this one only exists hand-marked, below).
+  forbiddenSurfaces:
+    - subject: CAT
+      surface: DINING_TABLE
+      # at night the detector often loses the cat and the count resets:
+      # short values work better
+      afterSeconds: 2
+  # Informational notice (black banner on the video + PET_ON_SURFACE event in the log).
+  infoSurfaces:
+    - subject: CAT
+      surface: COUCH
+      afterSeconds: 2
+    - subject: CAT
+      surface: COUCH_BACKREST
+      afterSeconds: 2
+  # Furniture the detector may use on this camera; the rest is discarded (it
+  # makes furniture up). Empty or absent = accept anything. Not needed for the
+  # hand-marked surfaces below.
+  # expectedSurfaces:
+  #   - COUCH
+  #   - DINING_TABLE
+  # Hand-marked surfaces, for when the detector does not recognize the furniture
+  # (common at night). Outline of the top, in order: back-left, back-right,
+  # front-right, front-left. Redo it if the furniture or the camera moves.
+  fixedSurfaces:
+    - surface: DINING_TABLE
+      points:
+        - { x: 505, y: 155 }
+        - { x: 642, y: 158 }
+        - { x: 768, y: 310 }
+        - { x: 558, y: 322 }
+    - surface: COUCH
+      points:
+        - { x: 100, y: 242 }
+        - { x: 200, y: 240 }
+        - { x: 208, y: 287 }
+        - { x: 82, y: 287 }
+    - surface: COUCH_BACKREST
+      points:
+        - { x: 63, y: 162 }
+        - { x: 233, y: 162 }
+        - { x: 231, y: 187 }
+        - { x: 63, y: 188 }
+
+# --- Litter box: dedicated camera, from above, framing just the box ---------
+- id: cam-02
+  name: "Litter box"
+  connection:
+    vendor: intelbras_mibo
+    ip: "192.168.X.X"
+    port: 554
+    username: admin
+    password: "LABEL-ACCESS-KEY"
+    extra:
+      channel: 1
+      subtype: 0
+      sdkPort: 37777
+  # Empty box: 3 readings/s are enough to notice the cat coming in; during the
+  # visit it goes up to litterBox.visitDetectionFps.
+  detectionFps: 3
+  nightContrastBoost: true
+  litterBox:
+    subject: CAT
+    # presences shorter than this are detection noise, not a visit
+    minVisitSeconds: 5
+    # how long without seeing the cat before closing the visit. With just a few
+    # seconds, a cat curled up in the box (which the detector loses) becomes
+    # several visits.
+    absenceGraceSeconds: 30
+    # alert when N visits happen within the window (urinary obstruction
+    # pattern - a "go take a look" signal, never a diagnosis)
+    frequencyAlertVisits: 3
+    frequencyAlertWindowMinutes: 30
+    # Sand outline: defines presence (cat center over the sand, with a 20 px
+    # margin) and the before vs. after comparison of each visit.
+    sandArea:
+      - { x: 418, y: 113 }
+      - { x: 702, y: 134 }
+      - { x: 733, y: 350 }
+      - { x: 430, y: 356 }
+    # Cat habit: if it digs until the box floor shows when it poops, an exposed
+    # floor after the visit counts as poop. Turn it off if that is not your cat.
+    digToFloorMeansFeces: true
+    # EXPERIMENTAL: looks for poop during the visit, before it gets covered.
+    # Shows "POOP SEEN (EXP)" and saves images, but does not change the count.
+    watchDuringVisit: true
+    # readings per second while a visit is open
+    visitDetectionFps: 10

@@ -1,0 +1,23 @@
+target/
+*.class
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# JVM crash dumps
+hs_err_pid*.log
+replay_pid*.log
+
+# Real camera config: holds the device IP and access key (password).
+# Version config/cameras.example.yaml instead.
+config/cameras.yaml
+
+# Model weights (~43 MB). Downloaded from
+# https://github.com/ultralytics/assets/releases -> yolov8s.onnx
+# See the README, section "Object detection".
+src/main/resources/models/*.onnx
+
+# Runtime data: event log and images (they may show the inside of the home
+# and the people in it).
+data/

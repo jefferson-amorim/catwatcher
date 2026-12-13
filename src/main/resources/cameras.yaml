@@ -1,0 +1,16 @@
+# Config loaded by default (classpath:cameras.yaml): one mock camera, no
+# hardware, just to see the system start. For real cameras, copy
+# config/cameras.example.yaml to config/cameras.yaml and fill in IP and
+# password; ./run.sh uses that file automatically when it exists.
+
+- id: cam-mock-01
+  name: "Test camera (no hardware)"
+  connection:
+    vendor: mock
+    ip: "127.0.0.1"
+    port: 0
+    username: ""
+    password: ""
+    extra:
+      width: 640
+      height: 480
