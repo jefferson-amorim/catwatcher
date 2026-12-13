@@ -10,6 +10,15 @@ Everything runs locally on your computer. No image leaves your home.
 
 The detector (YOLOv8, COCO) only tracks **the pet and people**. Cat and dog count as the same animal (`PET` on the video), because the model flips between the two labels on the same animal. It was designed for a home with a single pet.
 
+### Example: one litter box visit
+
+| During the visit (`/live`) | Sand after the visit |
+| --- | --- |
+| ![Live view of the litter box camera: the cat in a green detection box over the blue sand outline, with the daily counter on top and "CAT IN THE LITTER BOX (5s)" at the bottom](docs/images/cat-in-the-litter-box.jpg) | ![Sand comparison after the visit: the sand outline in magenta, two blue boxes where the box floor was exposed, and the verdict "DUG/COVERED (NOT VISIBLE)"](docs/images/sand-after-visit.jpg) |
+| The detector finds the cat (green), the visit counts because its center is over the sand (blue outline), and the timer runs. | 15 s after the cat leaves, the sand is compared with the empty-box photo. Red marks poop, orange pee, blue exposed floor. Here the cat dug down to the floor and covered it, so nothing was visible; with `digToFloorMeansFeces: true` that exposed floor counts as poop. |
+
+See [Litter box](#litter-box) for how the analysis works.
+
 **Status:** built and tested in a single home, with 3 Intelbras Mibo iM4 cameras and one cat. The thresholds were tuned with few real visits. Expect to recalibrate them in your own setting.
 
 > **Disclaimer**: this system estimates situations and behavior through computer vision on consumer cameras. Everything it says about the pet (including pee/poop in the litter box) is an estimate meaning "go take a look", never a diagnosis.
