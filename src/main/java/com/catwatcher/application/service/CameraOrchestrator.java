@@ -39,6 +39,7 @@ public class CameraOrchestrator {
     private final ObjectDetectorPort objectDetector;
     private final EventRepositoryPort eventRepository;
     private final LiveFrameBroadcaster liveFrameBroadcaster;
+    private final NotificationService notificationService;
     private final ResourceLoader resourceLoader;
 
     @Value("${catwatcher.cameras-config:classpath:cameras.yaml}")
@@ -51,12 +52,13 @@ public class CameraOrchestrator {
     public CameraOrchestrator(CameraAdapterFactory cameraAdapterFactory, CameraConfigLoader cameraConfigLoader,
                                ObjectDetectorPort objectDetector,
                                EventRepositoryPort eventRepository, LiveFrameBroadcaster liveFrameBroadcaster,
-                               ResourceLoader resourceLoader) {
+                               NotificationService notificationService, ResourceLoader resourceLoader) {
         this.cameraAdapterFactory = cameraAdapterFactory;
         this.cameraConfigLoader = cameraConfigLoader;
         this.objectDetector = objectDetector;
         this.eventRepository = eventRepository;
         this.liveFrameBroadcaster = liveFrameBroadcaster;
+        this.notificationService = notificationService;
         this.resourceLoader = resourceLoader;
     }
 
@@ -66,7 +68,7 @@ public class CameraOrchestrator {
         for (Camera camera : cameras) {
             CameraStreamPort stream = cameraAdapterFactory.create(camera.connection());
             FrameIngestionService service = new FrameIngestionService(camera, stream, objectDetector,
-                    eventRepository, liveFrameBroadcaster);
+                    eventRepository, liveFrameBroadcaster, notificationService);
             runningServices.put(camera.id(), service);
             executor.submit(service);
             log.info("Camera {} ({}) started", camera.id(), camera.name());

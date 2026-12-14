@@ -5,8 +5,9 @@ A proof of concept that watches a cat through home IP cameras:
 - **Where it climbs:** an alert when it gets on the table and a notice when it is on the couch, including lying down and curled up, when the detector no longer recognizes it.
 - **Litter box:** logs every visit, compares the sand before and after to estimate pee or poop, and warns when visits pile up in a short time, a possible sign of urinary obstruction.
 - **Live view:** the `/live` page shows the cameras with the detections drawn on them, plus an event log with date, time and image.
+- **Notifications (optional):** alerts arrive on Telegram with the image of the moment. The channel is pluggable, so others can be added.
 
-Everything runs locally on your computer. No image leaves your home.
+Everything runs locally on your computer. No image leaves your home unless you turn on a notification channel: then the image of each notified event goes to that service (Telegram, for example).
 
 The detector (YOLOv8, COCO) only tracks **the pet and people**. Cat and dog count as the same animal (`PET` on the video), because the model flips between the two labels on the same animal. It was designed for a home with a single pet.
 
@@ -32,23 +33,26 @@ Ports & Adapters (hexagonal). The domain core knows nothing about camera vendors
 ```
 domain/
   entity/     -> Camera, TrackedObject, PetEvent, SurfaceRule, FixedSurface, SurfacePolygon, LitterBoxVisit, SandAnalysis...
-  port/       -> CameraStreamPort, ObjectDetectorPort, EventRepositoryPort
+  port/       -> CameraStreamPort, ObjectDetectorPort, EventRepositoryPort, NotifierPort
 
 infrastructure/
   adapter/camera/   -> RtspCameraAdapter (generic), IntelbrasMiboUrlBuilder (only builds the URL), MockCameraAdapter
   adapter/detector/ -> DjlObjectDetector (YOLOv8s via ONNX Runtime)
   adapter/          -> FileEventRepository (event log in data/events/)
+  adapter/notification/ -> TelegramNotifier (Telegram Bot API)
   factory/          -> CameraAdapterFactory (picks the adapter from the config's "vendor" field)
   config/           -> CameraConfigLoader (reads cameras.yaml)
 
 application/
   service/    -> FrameIngestionService (pipeline for 1 camera), CameraOrchestrator (starts 1 pipeline per camera),
                  CentroidTracker, SceneMap, BehaviorAnalyzer, PresumedPetPresence,
-                 LitterBoxAnalyzer, LitterSandMonitor, SandChangeAnalyzer, LiveFrameBroadcaster
+                 LitterBoxAnalyzer, LitterSandMonitor, SandChangeAnalyzer, LiveFrameBroadcaster,
+                 NotificationService (picks the events that notify, sends to every channel)
 
 api/
   controller/ -> CameraController (/cameras), EventController (/events/*),
-                 LiveViewController (/live), BehaviorController (/behavior/*), LitterBoxController (/litterbox/*)
+                 LiveViewController (/live), BehaviorController (/behavior/*), LitterBoxController (/litterbox/*),
+                 NotificationController (/notifications/test)
 ```
 
 ### Per-camera flow
@@ -160,6 +164,28 @@ Endpoints (no authentication):
 - `GET /behavior/{cameraId}`: time per surface, visits and activity per hour
 - `GET /behavior/{cameraId}/scene`: semantic map of the room discovered by the camera
 - `GET /litterbox/{cameraId}`: litter box visit history (only on a camera with `litterBox` configured)
+- `POST /notifications/test`: sends a test message to every configured notification channel
+
+### Notifications (Telegram)
+
+Off until configured. Each event of a chosen type is sent with its image: the video frame of the moment, or the sand diff for a litter box result. By default only the events that call for a look notify: `FORBIDDEN_SURFACE`, `LITTER_BOX_FREQUENCY` and `LITTER_BOX_ELIMINATION`. `PET_ON_SURFACE` and `LITTER_BOX_VISIT` happen many times a day; add them to `events` if you want them too.
+
+1. In Telegram, talk to **@BotFather**, send `/newbot` and copy the token.
+2. Send any message to your new bot, then open `https://api.telegram.org/bot<token>/getUpdates` and copy `result[].message.chat.id`. For a group, add the bot to it and send a message there (the group id is negative).
+3. Configure and restart:
+
+```bash
+cp config/notifications.example.yaml config/notifications.yaml
+# edit: bot-token, chat-id and, if you want, the list of events
+./run.sh
+curl -X POST http://localhost:8080/notifications/test
+```
+
+`config/notifications.yaml` is in `.gitignore` because the token gives control of the bot. Environment variables work too (`CATWATCHER_NOTIFICATIONS_TELEGRAM_BOT_TOKEN`, `CATWATCHER_NOTIFICATIONS_TELEGRAM_CHAT_ID`).
+
+Sending runs on its own thread, so a slow or unreachable Telegram never holds a camera. A failed send is retried up to 3 times (honoring Telegram's rate limit), then logged and dropped: notifications are not queued across restarts.
+
+**Another channel** (e-mail, ntfy, WhatsApp...): implement `NotifierPort` in a new `@Component` under `infrastructure/adapter/notification/`. `NotificationService` finds every enabled channel and sends to all of them; nothing else changes.
 
 ## Object detection
 

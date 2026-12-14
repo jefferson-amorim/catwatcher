@@ -71,6 +71,7 @@ public class FrameIngestionService implements Runnable {
     private final ObjectDetectorPort objectDetector;
     private final EventRepositoryPort eventRepository;
     private final LiveFrameBroadcaster liveFrameBroadcaster;
+    private final NotificationService notificationService;
     private final CentroidTracker tracker;
     private final SceneMap sceneMap;
     private final BehaviorAnalyzer behaviorAnalyzer;
@@ -96,12 +97,14 @@ public class FrameIngestionService implements Runnable {
 
     public FrameIngestionService(Camera camera, CameraStreamPort cameraStream, ObjectDetectorPort objectDetector,
                                   EventRepositoryPort eventRepository,
-                                  LiveFrameBroadcaster liveFrameBroadcaster) {
+                                  LiveFrameBroadcaster liveFrameBroadcaster,
+                                  NotificationService notificationService) {
         this.camera = camera;
         this.cameraStream = cameraStream;
         this.objectDetector = objectDetector;
         this.eventRepository = eventRepository;
         this.liveFrameBroadcaster = liveFrameBroadcaster;
+        this.notificationService = notificationService;
         this.tracker = new CentroidTracker(camera.id());
         this.sceneMap = new SceneMap(camera.id(), camera.expectedSurfaces(), camera.fixedSurfaces());
         this.behaviorAnalyzer = new BehaviorAnalyzer(camera.id(), camera.forbiddenSurfaces(), camera.infoSurfaces());
@@ -286,7 +289,8 @@ public class FrameIngestionService implements Runnable {
 
     /**
      * Saves the reading's events to the log, with the video image of that
-     * moment (with boxes, outlines and banners) in data/events/images/.
+     * moment (with boxes, outlines and banners) in data/events/images/, and
+     * hands them to the notifications (which pick the types that notify).
      * An event that already has its own image (e.g. the sand diff) keeps it.
      */
     private void saveEvents(List<PetEvent> events, Mat frame, Instant now) {
@@ -312,6 +316,7 @@ public class FrameIngestionService implements Runnable {
                     snapshot, event.details());
             log.info("Event {} on camera {}: {}", event.type(), camera.id(), event.details());
             eventRepository.save(withImage);
+            notificationService.publish(withImage, camera.name());
         }
     }
 

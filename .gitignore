@@ -13,6 +13,10 @@ replay_pid*.log
 # Version config/cameras.example.yaml instead.
 config/cameras.yaml
 
+# Notification channels: holds the Telegram bot token.
+# Version config/notifications.example.yaml instead.
+config/notifications.yaml
+
 # Model weights (~43 MB). Downloaded from
 # https://github.com/ultralytics/assets/releases -> yolov8s.onnx
 # See the README, section "Object detection".

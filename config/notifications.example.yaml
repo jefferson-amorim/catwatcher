@@ -1,0 +1,25 @@
+# Example notification configuration. Copy it to config/notifications.yaml
+# (which stays out of git because it holds the bot token) and fill it in.
+# Without that file the system runs with no notifications.
+#
+# Each value can also come from an environment variable instead, e.g.
+# CATWATCHER_NOTIFICATIONS_TELEGRAM_BOT_TOKEN and
+# CATWATCHER_NOTIFICATIONS_TELEGRAM_CHAT_ID.
+catwatcher:
+  notifications:
+    # Event types that become a notification. Absent = the three below.
+    # Also possible: PET_ON_SURFACE (pet on the couch) and LITTER_BOX_VISIT
+    # (every visit) - frequent, so they are off by default.
+    events:
+      - FORBIDDEN_SURFACE
+      - LITTER_BOX_FREQUENCY
+      - LITTER_BOX_ELIMINATION
+
+    telegram:
+      # 1. In Telegram, talk to @BotFather, send /newbot and copy the token.
+      bot-token: "123456789:REPLACE-WITH-THE-BOT-TOKEN"
+      # 2. Send any message to your bot, then open
+      #    https://api.telegram.org/bot<token>/getUpdates and copy
+      #    result[].message.chat.id. For a group: add the bot to the group,
+      #    send a message there; the group id is negative.
+      chat-id: "123456789"

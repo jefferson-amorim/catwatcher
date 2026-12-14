@@ -1,6 +1,10 @@
 spring:
   application:
     name: catwatcher
+  config:
+    # Notification channels and their secrets (Telegram bot token). Out of git;
+    # copy config/notifications.example.yaml. Optional: without it, no channel.
+    import: optional:file:./config/notifications.yaml
   threads:
     # Every viewer connected to /live/{camera}/stream holds a thread in a
     # sleep + write loop until it disconnects - exactly the blocking profile
@@ -22,6 +26,8 @@ catwatcher:
   # Point to file:./config/cameras.yaml to use real cameras instead of the
   # built-in example (classpath:cameras.yaml).
   cameras-config: classpath:cameras.yaml
+  # Which events notify is set in config/notifications.yaml (default:
+  # FORBIDDEN_SURFACE, LITTER_BOX_FREQUENCY, LITTER_BOX_ELIMINATION).
 
 logging:
   level:
